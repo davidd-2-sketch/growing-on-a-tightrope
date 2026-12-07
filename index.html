@@ -291,7 +291,7 @@ html:not(.js) .progress{display:none}
       <div class="ping-group" data-stanza="1">
         <div class="ping" role="note" data-at="0.10"><span class="ping-app">Messages &middot; Mom</span><span class="ping-msg">good luck tomorrow!! don&rsquo;t stress</span></div>
         <div class="ping" role="note" data-at="0.26"><span class="ping-app">Study group</span><span class="ping-msg">did anyone actually finish the review sheet??</span></div>
-        <div class="ping" role="note" data-at="0.55"><span class="ping-app">Course portal</span><span class="ping-msg">Exam 1 has been graded: 58%</span></div>
+        <div class="ping" role="note" data-at="0.47"><span class="ping-app">Course portal</span><span class="ping-msg">Exam 1 has been graded: 58%</span></div>
       </div>
       <div class="ping-group" data-stanza="2">
         <div class="ping" role="note" data-at="0.28"><span class="ping-app">Email &middot; Professor</span><span class="ping-msg">Bring your exam to office hours &mdash; we&rsquo;ll go through the ones you missed.</span></div>
@@ -433,7 +433,7 @@ html:not(.js) .progress{display:none}
    local progress (0 → 1).
    ========================================================= */
 const CONFIG = {
-  scrollLengthVh: 1950,          // total scroll height of the piece (raise for a slower, longer walk)
+  scrollLengthVh: 2200,          // total scroll height of the piece (raise for a slower, longer walk)
   showNotes: true,               // margin notes (the student's story); false hides them
   smoothing: 0.35,               // 0..1, higher = snappier scroll follow (1 = no easing)
   introDrawMs: 2400,             // opening wire draw-in time (on load)
@@ -450,7 +450,7 @@ const CONFIG = {
   },
 
   // poem line reveal (within each stanza)
-  lineStart: 0.04, lineGap: 0.15, lineDur: 0.10,
+  lineStart: 0.04, lineGap: 0.13, lineDur: 0.10,
   stanzaFadeOut: [0.90, 0.99],
 
   // geometry (SVG user units, viewBox 1000 x 700)
@@ -477,7 +477,7 @@ const CONFIG = {
   timing: {
     s1: { tremble: [0.06, 0.45], ground: [0.10, 0.85] },
     s2: { net: [0.04, 0.72], calm: [0.22, 0.52],   // tremble is gone just as the favorite line lands
-          underline: [0.60, 0.72] },
+          underline: [0.55, 0.66] },
     s3: { camera: [0.00, 0.30], wire2: [0.04, 0.30], walker2: [0.22, 0.36], clock: [0.36, 0.46] },
     s4: { net2: [0.04, 0.30], calm2: [0.12, 0.30], clockOut: [0.10, 0.28],
           // "for when falling is not the end": slip, fall, caught, bounce, climb back
@@ -486,13 +486,13 @@ const CONFIG = {
           sprout: [0.54, 0.80] },
     meet: { turn: [0.02, 0.16], watch: [0.16, 0.30], walk: [0.08, 0.80], reach: [0.80, 0.92] },
     end:{ textOut: [0.20, 0.45], card: [0.35, 0.85] },
-    notes: { start: 0.64, gap: 0.10, dur: 0.10 },   // margin notes, within each stanza
-    vignette: { draw: [0.03, 0.40], caption: [0.30, 0.40] },   // the student's world, within each stanza
+    notes: { start: 0.56, gap: 0.10, dur: 0.10 },   // margin notes, within each stanza
+    vignette: { draw: [0.62, 0.82], caption: [0.78, 0.86] },   // the student's world: drawn after the stanza's last line is in
     pings: { dur: 0.05, outInMeet: [0.10, 0.30] },             // notifications (arrival times are in the HTML)
   },
 
   // presentation mode: [segment, local progress] for each stop
-  stops: [['intro', 0], ['s1', 0.80], ['s2', 0.88], ['s3', 0.86], ['s4', 0.88], ['meet', 0.96], ['end', 1]],
+  stops: [['intro', 0], ['s1', 0.88], ['s2', 0.88], ['s3', 0.88], ['s4', 0.88], ['meet', 0.96], ['end', 1]],
   presentMs: 1900,
 };
 
