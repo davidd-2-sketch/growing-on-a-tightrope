@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Growing on a Tightrope — David Datik</title>
+<script>document.documentElement.classList.add('js');</script>
+<style>
+/* =========================================================
+   BASE / PAPER
+   ========================================================= */
+:root{
+  --paper:#f6f3ec;
+  --ink:#1a1a1a;
+  --accent:#a5574b;           /* faded red — used only for the clock hand */
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;
+  --k:1;                      /* stroke-width multiplier (raised on small screens) */
+}
+*{box-sizing:border-box}
+html{scroll-behavior:auto}
+html,body{margin:0;background:var(--paper);color:var(--ink)}
+body{font-family:var(--serif);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+
+/* faint paper grain (static, rendered once) */
+.grain{position:fixed;inset:0;pointer-events:none;opacity:.035;z-index:5;background-repeat:repeat;background-size:160px 160px;will-change:transform}
+
+/* =========================================================
+   SCROLL TRACK + STICKY STAGE
+   ========================================================= */
+#track{position:relative}
+html.js #track{height:1100vh}           /* overwritten from CONFIG in JS */
+.stage{width:100%}
+html.js .stage{
+  position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;
+  display:flex;flex-direction:column;
+}
+
+/* ---- Text band (top) ---- */
+.textband{padding:8vh 24px 2vh}
+html.js .textband{flex:0 0 38%;display:grid;place-items:center;min-height:0}
+html.js .textband > *{grid-area:1/1}
+
+.title-block{text-align:center}
+.title-block h1{
+  font-weight:400;font-size:clamp(30px,2.2rem + 1.4vw,56px);
+  letter-spacing:.01em;margin:0 0 .35em;line-height:1.1;
+}
+.byline{font-style:italic;font-size:clamp(17px,1rem + .3vw,21px);margin:0;opacity:.8}
+.hint{
+  margin:2.4em 0 0;font-size:15px;letter-spacing:.18em;text-transform:lowercase;
+  font-style:italic;opacity:.55;
+}
+.hint::after{content:"";display:block;width:1px;height:28px;margin:.8em auto 0;background:var(--ink);opacity:.5}
+
+.stanza{margin:0;text-align:center;font-size:clamp(17px,.9rem + .55vw,25px);line-height:1.75;max-width:34em}
+.stanza .line{display:block;text-wrap:balance}
+html.js .stanza,html.js .stanza .line,html.js .title-block,html.js .hint{opacity:0}
+html.js .stanza .line{will-change:opacity,transform}
+/* ---- Margin notes: the student's story beside the poem (idea 1) ---- */
+.stanza-wrap{position:relative;display:flex;flex-direction:column;align-items:center}
+html.js .stanza{width:fit-content;max-width:100%}
+.note{
+  margin:1.1em 0 0;padding:.05em 0 .05em .9em;max-width:16em;
+  border-left:1px solid rgba(26,26,26,.4);
+  font-style:italic;font-size:17px;line-height:1.5;text-align:left;
+}
+.note-line{display:block;text-wrap:balance}
+html.no-notes .note{display:none}
+html.js .note{opacity:0}
+html.js .note-line{opacity:0;will-change:opacity,transform}
+@media (min-width:1000px){
+  /* wide screens: the note sits in the right margin, slightly askew like pencil */
+  .note{position:absolute;left:calc(100% + 2.4em);top:50%;margin:0;width:max-content;max-width:13em;
+        transform:translateY(-50%) rotate(-1.5deg)}
+}
+@media (min-width:1280px){
+  .note{left:calc(100% + 3.4em);max-width:19em}
+}
+@media (min-width:641px) and (max-width:999px){
+  html.js .textband{flex-basis:44%}
+}
+@media (max-width:999px){
+  /* below the stanza: let the note use the whole text width */
+  .stanza-wrap{width:100%}
+  .note{max-width:min(21em,100%)}
+}
+
+/* ---- The favorite line: a faded-red underline inks in (idea 5) ---- */
+.fav{position:relative;display:inline-block;text-wrap:balance}
+.fav-ul{position:absolute;left:-1.5%;right:-1.5%;bottom:-.16em;height:.42em;overflow:hidden;transform:translateX(-101%)}
+.fav-ul-in{position:absolute;inset:0;transform:translateX(101%)}
+.fav-ul svg{display:block;width:100%;height:100%;overflow:visible}
+.fav-ul path{fill:none;stroke:var(--accent);stroke-width:1.7px;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.85}
+html:not(.js) .fav-ul{transform:none}
+html:not(.js) .fav-ul-in{transform:none}
+
+/* no-JS fallback: plain poem on a page */
+html:not(.js) .stanza{margin:2em auto}
+
+/* ---- Drawing (bottom) ---- */
+.drawing{position:relative}
+html.js .drawing{flex:1 1 auto;min-height:0}
+.drawing svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;will-change:transform}
+html:not(.js) .drawing{display:none}
+
+/* ink strokes */
+.ink-s{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-linejoin:round}
+.sw-wire{stroke-width:calc(var(--k) * 2.4px)}
+.sw-post{stroke-width:calc(var(--k) * 2.6px)}
+.sw-guy{stroke-width:calc(var(--k) * 1.1px);opacity:.55}
+.sw-ground{stroke-width:calc(var(--k) * 1.8px)}
+.sw-fig{stroke-width:calc(var(--k) * 2.3px)}
+.sw-net{stroke-width:calc(var(--k) * 1.15px)}
+.sw-rope{stroke-width:calc(var(--k) * 1.8px)}
+.sw-fine{stroke-width:calc(var(--k) * 1.3px)}
+.paperfill{fill:var(--paper)}
+.inkfill{fill:var(--ink)}
+
+/* reduced motion: walkers cross-fade between positions */
+html.rm .fader{transition:opacity .35s ease}
+
+/* =========================================================
+   END CARD
+   ========================================================= */
+.endcard{
+  position:absolute;inset:0;display:grid;place-items:center;padding:24px;
+  background:rgba(246,243,236,.94);opacity:0;pointer-events:none;z-index:3;
+}
+html:not(.js) .endcard{position:static;opacity:1;background:none}
+.endcard-inner{max-width:36em;max-height:86vh;overflow:auto;text-align:center}
+.endcard h2{font-weight:400;font-size:clamp(28px,1.8rem + 1vw,44px);margin:0 0 .3em}
+.endcard .byline{margin-bottom:2em}
+.endcard .rule{width:60px;height:1px;background:var(--ink);opacity:.4;margin:0 auto 2em}
+.statement{font-size:clamp(17px,1rem + .2vw,19px);line-height:1.7;text-align:left;margin:0}
+.statement.placeholder{font-style:italic;opacity:.55;text-align:center}
+
+/* =========================================================
+   PROGRESS INDICATOR (top edge)
+   ========================================================= */
+.progress{position:fixed;left:0;right:0;top:0;height:22px;pointer-events:none;z-index:4}
+.progress .rail{position:absolute;left:0;right:0;top:20px;height:1px;background:var(--ink);opacity:.12}
+.progress .fill{position:absolute;left:0;right:0;top:20px;height:1px;background:var(--ink);opacity:.45;transform-origin:0 0;transform:scaleX(0)}
+.progress svg{position:absolute;left:0;top:4px;width:12px;height:17px;overflow:visible}
+html:not(.js) .progress{display:none}
+
+/* =========================================================
+   SMALL SCREENS
+   ========================================================= */
+@media (max-width:640px){
+  :root{--k:1.7}
+  html.js .textband{flex-basis:47%;padding:7vh 18px 1vh}
+  .stanza{line-height:1.6}
+  .hint{margin-top:1.8em}
+}
+@media (max-height:520px) and (orientation:landscape){
+  html.js .textband{flex-basis:50%;padding-top:5vh}
+  .stanza{line-height:1.45}
+}
+</style>
+</head>
+<body>
+
+<!-- static paper grain (a small tile generated once in JS) -->
+<div class="grain" id="grain" aria-hidden="true"></div>
+
+<!-- progress line with a tiny walker -->
+<div class="progress" aria-hidden="true">
+  <div class="rail"></div><div class="fill" id="progFill"></div>
+  <svg id="progWalker" viewBox="-6 -17 12 17">
+    <g class="ink-s" style="stroke-width:1.1px">
+      <circle cx="0" cy="-14.5" r="2" />
+      <path d="M0,-12.5 L0,-6 M0,-6 L-2,0 M0,-6 L2,0 M-6,-9.5 Q0,-11 6,-9.5" />
+    </g>
+  </svg>
+</div>
+
+<main id="track">
+  <div class="stage" id="stage">
+
+    <!-- ===================== TEXT BAND ===================== -->
+    <div class="textband">
+      <header class="title-block" id="titleBlock">
+        <h1>Growing on a Tightrope</h1>
+        <p class="byline">by David Datik</p>
+        <p class="hint" id="hint" aria-hidden="true">scroll to begin</p>
+      </header>
+
+      <div class="stanza-wrap">
+      <p class="stanza" data-stanza="1">
+        <span class="line">We were taught the ground forgives no one,</span>
+        <span class="line">so we learned to walk on the wire,</span>
+        <span class="line">breath held tight, eyes always up,</span>
+        <span class="line">as the drop below grew higher and higher.</span>
+      </p>
+      <aside class="note" aria-label="Margin note"><span class="note-line">Exam 1 &mdash; 30% of the final grade.</span></aside>
+      </div>
+      <div class="stanza-wrap">
+      <p class="stanza" data-stanza="2">
+        <span class="line">Yet hang a net beneath that line,</span>
+        <span class="line">a grace we may not even touch,</span>
+        <span class="line">and watch the tremble leave our legs;</span>
+        <span class="line"><span class="fav">we never lacked skill, we just feared too much.<span class="fav-ul" aria-hidden="true"><span class="fav-ul-in"><svg viewBox="0 0 300 10" preserveAspectRatio="none"><path d="M3,6 C55,3.5 110,7.5 165,5.2 S255,3.8 297,6.2"/></svg></span></span></span></span>
+      </p>
+      <aside class="note" aria-label="Margin note"><span class="note-line">Email from Prof.: &ldquo;You may retake Exam&nbsp;1.&rdquo;</span></aside>
+      </div>
+      <div class="stanza-wrap">
+      <p class="stanza" data-stanza="3">
+        <span class="line">Still, not all walkers get that net;</span>
+        <span class="line">some carry more than just the climb,</span>
+        <span class="line">what good is a second chance</span>
+        <span class="line">for those who cannot spare the time?</span>
+      </p>
+      <aside class="note" aria-label="Margin note"><span class="note-line">Retake: Tuesday, 2&nbsp;pm.</span><span class="note-line">Shift at work: Tuesday, 2&nbsp;pm.</span></aside>
+      </div>
+      <div class="stanza-wrap">
+      <p class="stanza" data-stanza="4">
+        <span class="line">So make the net one all can reach,</span>
+        <span class="line">no matter where our time goes;</span>
+        <span class="line">for when falling is not the end,</span>
+        <span class="line">we all can find the room to grow.</span>
+      </p>
+      <aside class="note" aria-label="Margin note"><span class="note-line">Retake window: open all week, any time.</span><span class="note-line">Went over what I missed, then tried again.</span></aside>
+      </div>
+    </div>
+
+    <!-- ===================== DRAWING ===================== -->
+    <div class="drawing" aria-hidden="true">
+      <svg id="scene" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+
+        <g id="camera">
+          <!-- ---------- GROUND (recedes in Stanza 1) ---------- -->
+          <g id="ground">
+            <g class="ink-s sw-ground">
+              <path class="draw" id="groundLine" d="M-700,0 C-200,3 200,-2 500,1 S1200,-2 1700,1"/>
+              <path class="draw" id="groundTufts" d="M150,0 l4,-9 M156,0 l-1,-7 M330,0 l3,-6 M610,0 l-3,-8 M616,0 l2,-6 M802,0 l4,-7 M-60,0 l3,-7 M1040,0 l-2,-8"/>
+            </g>
+          </g>
+
+          <!-- ---------- POSTS, PLATFORMS, GUY LINES ---------- -->
+          <g class="ink-s">
+            <path class="draw sw-guy" id="guyL" d="M80,172 L-620,960"/>
+            <path class="draw sw-guy" id="guyR" d="M920,172 L1620,960"/>
+            <path class="draw sw-post" id="postL" d="M80,166 L80,980"/>
+            <path class="draw sw-post" id="postR" d="M920,166 L920,980"/>
+            <path class="draw sw-post" id="platL1" d="M48,200 L110,200 M60,200 L80,222"/>
+            <path class="draw sw-post" id="platR1" d="M890,200 L952,200 M940,200 L920,222"/>
+            <path class="draw sw-post" id="platL2" d="M48,440 L110,440 M60,440 L80,462"/>
+            <path class="draw sw-post" id="platR2" d="M890,440 L952,440 M940,440 L920,462"/>
+          </g>
+
+          <!-- ---------- NETS (built in JS) ---------- -->
+          <g id="net2" class="ink-s"></g>
+          <g id="net1" class="ink-s"></g>
+
+          <!-- ---------- WIRES ---------- -->
+          <g class="ink-s sw-wire">
+            <path class="draw" id="wire1" d="M110,200 Q500,212 890,200"/>
+            <path class="draw" id="wire2" d="M110,440 Q500,452 890,440"/>
+          </g>
+
+          <!-- ---------- SPROUT (Stanza 4, last line) ---------- -->
+          <g id="sprout">
+            <g id="sproutGrow">
+              <g class="ink-s sw-fine">
+                <path class="draw" id="sproutStem" d="M0,0 C1,-8 -3,-15 0,-30"/>
+                <path class="draw" id="leafL" d="M-0.5,-20 C-6,-27 -15,-28 -19,-24 C-14,-18 -6,-17 -0.5,-20 Z"/>
+                <path class="draw" id="leafR" d="M0,-27 C5,-35 14,-37 19,-33 C15,-26 6,-24 0,-27 Z"/>
+                <path class="draw" id="leafVein" d="M-2,-20.5 L-14,-24 M1.5,-27.5 L14,-32.5"/>
+              </g>
+            </g>
+          </g>
+
+        </g>
+      </svg>
+      <!-- front layer: walkers + clock (these move every frame, so they repaint on their own layer) -->
+      <svg id="sceneFront" viewBox="0 0 1000 700" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
+        <g id="cameraFront">
+          <!-- ---------- WALKER 2 (Stanza 3): hunched, carrying a bundle ---------- -->
+          <g id="w2">
+            <g class="fader">
+              <g class="jit">
+                <g class="ink-s sw-fig">
+                  <g class="legB"><path d="M0,-32 L-2,0"/></g>
+                  <g class="legF"><path d="M0,-32 L2,0"/></g>
+                  <g transform="rotate(17 0 -32)">
+                    <path d="M0,-32 L0,-60"/>
+                    <!-- bundle on the back -->
+                    <path class="paperfill" d="M-3,-61 C-15,-70 -33,-62 -32,-46 C-31,-34 -16,-30 -4,-36 C-1,-44 -1,-54 -3,-61 Z"/>
+                    <path class="sw-fine" d="M-6,-62 C-12,-69 -18,-70 -20,-66 M-29,-44 C-22,-49 -14,-50 -8,-47"/>
+                    <path class="sw-fine" d="M0,-58 L-5,-63 M0,-43 L-5,-39"/>
+                    <circle class="paperfill" cx="3" cy="-67" r="6.5"/>
+                  </g>
+                  <g class="pole"><path d="M7.6,-57 L2,-47 M7.6,-57 L17,-47"/><path d="M-38,-43 Q9,-55 56,-43"/></g>
+                </g>
+              </g>
+            </g>
+          </g>
+
+          <!-- ---------- WALKER 1 ---------- -->
+          <g id="w1">
+            <g class="fader">
+              <g class="jit">
+                <g class="ink-s sw-fig">
+                  <g class="legB"><path d="M0,-34 L-2,0"/></g>
+                  <g class="legF"><path d="M0,-34 L2,0"/></g>
+                  <path d="M0,-34 L1,-64"/>
+                  <circle class="paperfill" cx="1.5" cy="-72" r="7"/>
+                  <g class="pole"><path d="M1,-58 L-10,-50 M1,-58 L12,-50"/><path d="M-62,-42 Q0,-56 62,-42 M-62,-42 l0,5 M62,-42 l0,5"/></g>
+                </g>
+              </g>
+            </g>
+          </g>
+
+          <!-- ---------- CLOCK (Stanza 3, last two lines) ---------- -->
+          <g id="clock">
+            <g class="ink-s sw-fine">
+              <path class="draw" id="clockFace" d="M0,-13 A13,13 0 1,1 -0.01,-13"/>
+              <path id="clockTicks" d="M0,-13 l0,3 M13,0 l-3,0 M0,13 l0,-3 M-13,0 l3,0 M-3,-16.5 L3,-16.5"/>
+              <path id="clockHour" d="M0,0 L5,3"/>
+              <g id="clockHand"><path d="M0,1.5 L0,-9.5" style="stroke:var(--accent)"/></g>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+
+    <!-- ===================== END CARD ===================== -->
+    <section class="endcard" id="endcard" aria-label="About this piece">
+      <div class="endcard-inner">
+        <h2>Growing on a Tightrope</h2>
+        <p class="byline">by David Datik</p>
+        <div class="rule"></div>
+        <!-- ARTIST STATEMENT -->
+        <p class="statement" style="text-align:center">This poem isn&rsquo;t about wires</p>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* =========================================================
+   CONFIG — tweak timing & positions here
+   All "windows" are [start, end] fractions of a section's
+   local progress (0 → 1).
+   ========================================================= */
+const CONFIG = {
+  scrollLengthVh: 1330,          // total scroll height of the piece
+  showNotes: true,               // margin notes (the student's story); false hides them
+  smoothing: 0.35,               // 0..1, higher = snappier scroll follow (1 = no easing)
+  introDrawMs: 2400,             // opening wire draw-in time (on load)
+
+  // global scroll progress segments
+  seg: {
+    intro: [0.000, 0.057],
+    s1:    [0.057, 0.220],
+    s2:    [0.220, 0.382],
+    s3:    [0.382, 0.585],       // the turn: longest section
+    s4:    [0.585, 0.748],
+    meet:  [0.748, 0.927],       // walker 1 turns and waits; walker 2 arrives
+    end:   [0.927, 1.000],
+  },
+
+  // poem line reveal (within each stanza)
+  lineStart: 0.04, lineGap: 0.15, lineDur: 0.10,
+  stanzaFadeOut: [0.90, 0.99],
+
+  // geometry (SVG user units, viewBox 1000 x 700)
+  wireX: [110, 890], wire1Y: 200, wire2Y: 440, wireSag: 12,
+  walker1X: [90, 910], walker1Range: [0.057, 0.748],   // arrives at the far platform as Stanza 4 ends
+  walker2X: { s3: [90, 230], s4: [230, 500], meet: 905 },   // meet: the far platform, below walker 1
+  fallX: 330,                    // where walker 2 slips in Stanza 4 (between 130 and 870)
+  stride1: 0.11, strideAmp1: 15,
+  stride2: 0.15, strideAmp2: 10,
+
+  camera: { near: { s: 1.10, cx: 500, cy: 335 }, wide: { s: 0.94, cx: 500, cy: 400 } },
+  cameraNarrow: { near: { s: 0.98, cx: 500, cy: 335 }, wide: { s: 0.94, cx: 500, cy: 400 } },  // phones
+  narrowWidth: 640,              // below this viewport width: phone camera + larger walkers
+  walkerScaleNarrow: 1.35,
+  ground: { y0: 560, y1: 700, shrink: 0.28, fadeTo: 0.42 },
+
+  net1: { x: [130, 870], top: 262, sag: 14, depth: 34, cell: 26, tieY: 236 },
+  net2: { x: [130, 870], top: 505, sag: 14, depth: 34, cell: 26, tieY: 478 },
+  sproutX: 720,                  // must sit on a net2 knot: 96 + 26n
+  clockOffset: [70, -70],        // from walker 2's feet
+
+  // per-section animation windows
+  timing: {
+    s1: { tremble: [0.06, 0.45], ground: [0.10, 0.85] },
+    s2: { net: [0.04, 0.72], calm: [0.22, 0.52],   // tremble is gone just as the favorite line lands
+          underline: [0.60, 0.72] },
+    s3: { camera: [0.00, 0.30], wire2: [0.04, 0.30], walker2: [0.22, 0.36], clock: [0.36, 0.46] },
+    s4: { net2: [0.04, 0.30], calm2: [0.12, 0.30], clockOut: [0.10, 0.28],
+          // "for when falling is not the end": slip, fall, caught, bounce, climb back
+          slip: [0.33, 0.37], drop: [0.37, 0.42], bounce: [0.42, 0.50], climb: [0.50, 0.64],
+          ladder: [0.45, 0.51], ladderOut: [0.68, 0.76],
+          sprout: [0.54, 0.80] },
+    meet: { turn: [0.02, 0.16], watch: [0.16, 0.30], walk: [0.08, 0.80], reach: [0.80, 0.92] },
+    end:{ textOut: [0.20, 0.45], card: [0.35, 0.85] },
+    notes: { start: 0.64, gap: 0.10, dur: 0.10 },   // margin notes, within each stanza
+  },
+
+  // presentation mode: [segment, local progress] for each stop
+  stops: [['intro', 0], ['s1', 0.80], ['s2', 0.88], ['s3', 0.86], ['s4', 0.88], ['meet', 0.96], ['end', 1]],
+  presentMs: 1900,
+};
+
+/* =========================================================
+   HELPERS
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const win = (t, w) => clamp((t - w[0]) / (w[1] - w[0]));
+const local = (p, name) => { const [a, b] = CONFIG.seg[name]; return (p - a) / (b - a); };
+const r2 = v => Math.round(v * 100) / 100;
+const noise = (t, s) => (Math.sin(t + s * 12.99) + .6 * Math.sin(t * 1.93 + s * 7.23) + .35 * Math.sin(t * 3.71 + s * 3.17)) / 1.95;
+
+const rmQuery = matchMedia('(prefers-reduced-motion: reduce)');
+let RM = rmQuery.matches;
+const root = document.documentElement;
+root.classList.toggle('rm', RM);
+const onRM = e => { RM = e.matches; root.classList.toggle('rm', RM); invalidate(); dirty = true; };
+rmQuery.addEventListener ? rmQuery.addEventListener('change', onRM) : rmQuery.addListener(onRM);
+
+// cached writers: only touch the DOM when a value really changes
+const cache = new WeakMap();
+function setStyle(el, prop, val) {
+  let c = cache.get(el); if (!c) cache.set(el, c = {});
+  if (c[prop] !== val) { c[prop] = val; el.style[prop] = val; }
+}
+function setAttr(el, name, val) {
+  let c = cache.get(el); if (!c) cache.set(el, c = {});
+  const k = '@' + name;
+  if (c[k] !== val) { c[k] = val; el.setAttribute(name, val); }
+}
+function invalidate() { allTouched.forEach(el => cache.delete(el)); }
+const allTouched = new Set();
+
+// self-drawing strokes
+function prepDraw(el) {
+  const L = el.getTotalLength() + 2;
+  el._L = L;
+  el.style.strokeDasharray = L + ' ' + L;
+  el.style.strokeDashoffset = L;
+  el.style.opacity = 0;
+  allTouched.add(el);
+}
+function draw(el, f) {
+  f = clamp(f);
+  if (RM) {                      // reduced motion: fade instead of draw
+    setStyle(el, 'strokeDashoffset', '0');
+    setStyle(el, 'opacity', String(r2(f)));
+  } else {
+    setStyle(el, 'strokeDashoffset', String(r2(el._L * (1 - f))));
+    setStyle(el, 'opacity', f > 0.001 ? '1' : '0');
+  }
+}
+
+const SVGNS = 'http://www.w3.org/2000/svg';
+function mkPath(parent, d, cls) {
+  const p = document.createElementNS(SVGNS, 'path');
+  p.setAttribute('d', d); p.setAttribute('class', cls);
+  parent.appendChild(p);
+  roughen(p, cls.includes('rope') ? .9 : .6, 7);
+  return p;
+}
+/* ---------- hand-inked wobble, baked into the path geometry once ----------
+   Each path is resampled and nudged sideways by smooth noise. This replaces a
+   live SVG filter, which forced a full re-filter of the drawing on every frame. */
+const scratch = document.createElementNS(SVGNS, 'path');
+function roughen(el, amp, step) {
+  const d = el.getAttribute('d');
+  const subs = d.split(/(?=M)/).filter(x => x.trim());
+  const seed = Math.random() * 100;
+  const out = subs.map((sd, si) => {
+    scratch.setAttribute('d', sd);
+    const L = scratch.getTotalLength();
+    if (!(L > 1)) return sd;
+    const closed = /z\s*$/i.test(sd.trim());
+    const n = Math.max(2, Math.ceil(L / step));
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const l = L * i / n;
+      const a = scratch.getPointAtLength(Math.max(0, l - .5)), b = scratch.getPointAtLength(Math.min(L, l + .5));
+      const pt = scratch.getPointAtLength(l);
+      let tx = b.x - a.x, ty = b.y - a.y; const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+      const taper = closed ? 1 : Math.min(1, l / (step * 1.5), (L - l) / (step * 1.5));  // keep joints attached
+      const x = l * .045 + seed + si * 3.1;
+      const off = amp * taper * (Math.sin(x) + .55 * Math.sin(x * 2.37 + 1.3) + .3 * Math.sin(x * 5.1 + .4)) / 1.85;
+      pts.push([pt.x - ty * off, pt.y + tx * off]);
+    }
+    return ptsToD(pts) + (closed ? ' Z' : '');
+  });
+  el.setAttribute('d', out.join(' '));
+}
+const ptsToD = pts => 'M' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' L');
+
+/* =========================================================
+   NET BUILDER — diamond mesh in a sagging band
+   order: 'ltr' (Stanza 2) or 'center-out' (Stanza 4)
+   Each stroke gets a start time in [0, 1 - dur] so the
+   net inks in stroke by stroke.
+   ========================================================= */
+function buildNet(g, cfg, order) {
+  const [x0, x1] = cfg.x, W = x1 - x0, d = cfg.depth, step = cfg.cell;
+  const top = x => cfg.top + cfg.sag * Math.sin(Math.PI * clamp((x - x0) / W));
+  const mid = (x0 + x1) / 2;
+  const key = x => order === 'ltr' ? (x - x0) / W : Math.abs(x - mid) / (W / 2);
+  const strokes = [];
+  const add = (d_, cls, k, dur) => strokes.push({ el: mkPath(g, d_, cls), start: k, dur });
+  const DUR = 0.14, SPAN = 1 - DUR;
+
+  // diagonals (both directions) starting from knots on the top rope
+  const diag = (xa, dir) => {
+    let u0 = 0, u1 = 1;
+    if (dir > 0) { if (xa < x0) u0 = (x0 - xa) / d; if (xa + d > x1) u1 = (x1 - xa) / d; }
+    else { if (xa > x1) u0 = (xa - x1) / d; if (xa - d < x0) u1 = (xa - x0) / d; }
+    if (u1 - u0 < 0.06) return null;
+    const pts = [];
+    for (let i = 0; i <= 3; i++) {
+      const u = u0 + (u1 - u0) * i / 3, x = xa + dir * u * d;
+      pts.push([x, top(x) + u * d]);
+    }
+    return pts;
+  };
+  const diags = [];
+  for (let xa = x0 - d; xa <= x1 + d + 0.1; xa += step) {
+    [1, -1].forEach(dir => { const pts = diag(xa, dir); if (pts) diags.push(pts); });
+  }
+
+  // ropes (top & bottom), sides, ties to posts
+  const rope = (xa, xb, off) => {
+    const pts = []; const n = 18;
+    for (let i = 0; i <= n; i++) { const x = lerp(xa, xb, i / n); pts.push([x, top(x) + off]); }
+    return ptsToD(pts);
+  };
+  const tieL = `M${x0},${top(x0).toFixed(1)} Q${(x0 - 28)},${cfg.tieY + 4} 80,${cfg.tieY}`;
+  const tieR = `M${x1},${top(x1).toFixed(1)} Q${(x1 + 28)},${cfg.tieY + 4} 920,${cfg.tieY}`;
+  const sideL = `M${x0},${top(x0)} L${x0},${top(x0) + d}`;
+  const sideR = `M${x1},${top(x1)} L${x1},${top(x1) + d}`;
+
+  if (order === 'ltr') {
+    add(tieL, 'draw sw-rope', 0, DUR);
+    add(sideL, 'draw sw-rope', 0.02, DUR);
+    add(rope(x0, x1, 0), 'draw sw-rope', 0, 1);           // ropes stretch across the whole time
+    add(rope(x0, x1, d), 'draw sw-rope', 0.05, 0.95);
+    diags.forEach(pts => add(ptsToD(pts), 'draw sw-net', key((pts[0][0] + pts[3][0]) / 2) * SPAN, DUR));
+    add(sideR, 'draw sw-rope', SPAN, DUR);
+    add(tieR, 'draw sw-rope', SPAN, DUR);
+  } else {
+    // ropes drawn from the center outward in two halves
+    add(rope(mid, x0, 0), 'draw sw-rope', 0, 1);
+    add(rope(mid, x1, 0), 'draw sw-rope', 0, 1);
+    add(rope(mid, x0, d), 'draw sw-rope', 0.04, 0.96);
+    add(rope(mid, x1, d), 'draw sw-rope', 0.04, 0.96);
+    diags.forEach(pts => add(ptsToD(pts), 'draw sw-net', key((pts[0][0] + pts[3][0]) / 2) * SPAN, DUR));
+    add(sideL, 'draw sw-rope', SPAN, DUR); add(sideR, 'draw sw-rope', SPAN, DUR);
+    add(tieL, 'draw sw-rope', SPAN, DUR); add(tieR, 'draw sw-rope', SPAN, DUR);
+  }
+  strokes.forEach(s => prepDraw(s.el));
+  return { strokes, top };
+}
+function drawNet(net, prog) {
+  for (const s of net.strokes) draw(s.el, (prog - s.start) / s.dur);
+}
+
+/* =========================================================
+   ELEMENTS
+   ========================================================= */
+const track = $('#track'), camera = $('#camera'), cameraFront = $('#cameraFront');
+$('#scene').appendChild(scratch); scratch.style.display = 'none';   // in the DOM for Safari
+// roughen every static ink path once (figures get a finer wobble)
+$$('#scene path, #sceneFront path').forEach(el => {
+  if (el === scratch || el.id === 'clockTicks' || el.closest('#clockHand')) return;
+  const fine = el.closest('#w1, #w2, #clock, #sprout');
+  roughen(el, fine ? .45 : 1.1, fine ? 4 : 9);
+});
+// paper grain tile, drawn once
+(() => {
+  const c = document.createElement('canvas'); c.width = c.height = 160;
+  const g = c.getContext('2d'), im = g.createImageData(160, 160);
+  for (let i = 0; i < im.data.length; i += 4) { const v = Math.random() * 255; im.data[i] = im.data[i+1] = im.data[i+2] = v; im.data[i+3] = 255; }
+  g.putImageData(im, 0, 0);
+  $('#grain').style.backgroundImage = `url(${c.toDataURL()})`;
+})();
+track.style.height = CONFIG.scrollLengthVh + 'vh';
+
+const titleBlock = $('#titleBlock'), hint = $('#hint'), endcard = $('#endcard');
+const stanzas = $$('.stanza').map(el => {
+  const note = el.parentElement.querySelector('.note');
+  return { el, lines: Array.from(el.querySelectorAll('.line')), note, noteLines: Array.from(note.querySelectorAll('.note-line')) };
+});
+const favOuter = $('.fav-ul'), favInner = $('.fav-ul-in');
+if (!CONFIG.showNotes) root.classList.add('no-notes');
+const progFill = $('#progFill'), progWalker = $('#progWalker');
+
+const D = {};  // drawable strokes
+['groundLine', 'groundTufts', 'guyL', 'guyR', 'postL', 'postR', 'platL1', 'platR1', 'platL2', 'platR2',
+ 'wire1', 'wire2', 'sproutStem', 'leafL', 'leafR', 'leafVein', 'clockFace'].forEach(id => { D[id] = $('#' + id); prepDraw(D[id]); });
+
+const ground = $('#ground');
+const net1 = buildNet($('#net1'), CONFIG.net1, 'ltr');
+const net2G = $('#net2');
+const net2 = buildNet(net2G, CONFIG.net2, 'center-out');
+
+// rope ladder from wire 2 down into net 2 (Stanza 4: the way back up)
+const ladder = (() => {
+  const X = CONFIG.fallX, top = wireY(X, CONFIG.wire2Y) + 1, bot = net2.top(X) + 8, half = 9;
+  let d = `M${X - half},${top} L${X - half},${bot} M${X + half},${top} L${X + half},${bot}`;
+  for (let y = top + 10; y < bot - 3; y += 11) d += ` M${X - half},${y.toFixed(1)} L${X + half},${(y + 1).toFixed(1)}`;
+  const g = document.createElementNS(SVGNS, 'g'); camera.appendChild(g);
+  const el = mkPath(g, d, 'draw ink-s sw-fine');
+  prepDraw(el);
+  return el;
+})();
+
+// sprout sits on a knot of net 2
+const sprout = $('#sprout'), sproutGrow = $('#sproutGrow');
+const sproutY = net2.top(CONFIG.sproutX);
+sprout.setAttribute('transform', `translate(${CONFIG.sproutX},${sproutY.toFixed(1)})`);
+const knot = document.createElementNS(SVGNS, 'circle');
+knot.setAttribute('r', '2.6'); knot.setAttribute('class', 'inkfill'); knot.style.opacity = 0;
+sprout.insertBefore(knot, sproutGrow);
+
+const clock = $('#clock'), clockHand = $('#clockHand');
+const clockStatic = [$('#clockTicks'), $('#clockHour'), clockHand];
+
+function walkerParts(id) {
+  const g = $('#' + id);
+  return { g, fader: g.querySelector('.fader'), jit: g.querySelector('.jit'),
+    legF: g.querySelector('.legF'), legB: g.querySelector('.legB'), pole: g.querySelector('.pole'),
+    shownX: null, swapping: false };
+}
+const W1 = walkerParts('w1'), W2 = walkerParts('w2');
+[W1.g, W2.g, W1.jit, W2.jit, W1.legF, W1.legB, W2.legF, W2.legB, W1.pole, W2.pole, W1.fader, W2.fader,
+ ground, camera, cameraFront, clock, clockHand, sproutGrow, knot, ...clockStatic, titleBlock, hint, endcard, progFill, progWalker,
+ ...stanzas.map(s => s.el), ...stanzas.flatMap(s => s.lines), ...stanzas.map(s => s.note),
+ ...stanzas.flatMap(s => s.noteLines), favOuter, favInner, net2G, ladder, ladder.parentNode].forEach(el => allTouched.add(el));
+
+/* =========================================================
+   WALKER POSE
+   ========================================================= */
+function wireY(x, baseY) {
+  const [a, b] = CONFIG.wireX;
+  if (x <= a || x >= b) return baseY;
+  const u = (x - a) / (b - a);
+  return baseY + 2 * CONFIG.wireSag * u * (1 - u);
+}
+function placeWalker(W, x, baseY, dy = 0, rot = 0, flip = 1) {
+  // rot pivots around the walker's middle (local 0,-35)
+  setAttr(W.g, 'transform', `translate(${r2(x)},${r2(wireY(x, baseY) + dy)}) scale(${r2(wScale * flip * 1000) / 1000},${wScale}) rotate(${r2(rot)} 0 -35)`);
+}
+// fall = { dy, rot, poleFix, legPhase } (optional, Stanza 4)
+function poseWalker(W, x, baseY, A, T, seed, stride, amp, poleY, fall) {
+  const dy = fall ? fall.dy : 0, rot = fall ? fall.rot : 0, flip = fall && fall.flip != null ? fall.flip : 1;
+  if (RM) {
+    // reduced motion: no stepping, no tremble; cross-fade between positions/poses
+    const key = `${Math.round(x)}|${Math.round(dy)}|${Math.round(rot)}|${flip}`;
+    W.want = { x, dy, rot, flip };
+    if (W.lastScale !== wScale && W.shown) { W.lastScale = wScale; placeWalker(W, W.shown.x, baseY, W.shown.dy, W.shown.rot, W.shown.flip); }
+    if (!W.shown) { W.shown = W.want; W.shownKey = key; placeWalker(W, x, baseY, dy, rot, flip); }
+    else if (W.shownKey !== key && !W.swapping) {
+      W.swapping = true; W.fader.style.opacity = '0';
+      setTimeout(() => {
+        const w = W.want; W.shown = w; W.shownKey = `${Math.round(w.x)}|${Math.round(w.dy)}|${Math.round(w.rot)}|${w.flip}`;
+        placeWalker(W, w.x, baseY, w.dy, w.rot, w.flip); W.fader.style.opacity = '1'; W.swapping = false; dirty = true;
+      }, 360);
+    }
+    W.shownX = W.shown ? W.shown.x : x;
+    setAttr(W.jit, 'transform', 'translate(0,0)');
+    setAttr(W.legF, 'transform', `rotate(9 0 -32)`);
+    setAttr(W.legB, 'transform', `rotate(-9 0 -32)`);
+    setAttr(W.pole, 'transform', `rotate(${r2(fall ? fall.poleFix : 0)} 0 ${poleY})`);
+    return;
+  }
+  W.shown = null; W.shownKey = null; W.shownX = null; W.fader.style.opacity = '';
+  placeWalker(W, x, baseY, dy, rot, flip);
+  const tt = T * 14;
+  setAttr(W.jit, 'transform', `translate(${r2(A * 1.3 * noise(tt, seed))},${r2(A * 0.9 * noise(tt * 1.1, seed + 1))})`);
+  const phase = fall && fall.legPhase != null ? fall.legPhase : x * stride;
+  const a = Math.sin(phase) * (amp + A * 5 * noise(tt * .6, seed + 5));
+  setAttr(W.legF, 'transform', `rotate(${r2(a + A * 4 * noise(tt * .9, seed + 2))} 0 -32)`);
+  setAttr(W.legB, 'transform', `rotate(${r2(-a + A * 4 * noise(tt * .8, seed + 3))} 0 -32)`);
+  const sway = 2.2 * Math.sin(x * 0.021 + seed);
+  setAttr(W.pole, 'transform', `rotate(${r2(sway + A * 6 * noise(tt * .55, seed + 4) + (fall ? fall.poleFix : 0))} 0 ${poleY})`);
+}
+
+/* =========================================================
+   SCROLL → PROGRESS
+   ========================================================= */
+let maxScroll = 1;
+let narrow = false, wScale = 1;
+function measure() {
+  maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
+  narrow = window.innerWidth < CONFIG.narrowWidth;
+  wScale = narrow ? CONFIG.walkerScaleNarrow : 1;
+}
+window.addEventListener('resize', () => { measure(); dirty = true; });
+measure();
+const rawProgress = () => clamp(window.scrollY / maxScroll);
+
+/* =========================================================
+   RENDER — everything is a function of progress p
+   ========================================================= */
+const t0 = performance.now();
+let pS = rawProgress(), lastNow = t0, lastP = -1, lastRaw = -1, moving = true, dirty = true;
+
+function render(p, pRaw, T, now) {
+  const C = CONFIG, TM = C.timing;
+  const tI = local(p, 'intro'), t1 = local(p, 's1'), t2 = local(p, 's2'),
+        t3 = local(p, 's3'), t4 = local(p, 's4'), tM = local(p, 'meet'), tE = local(p, 'end');
+
+  /* ---------- OPENING: title, wire draws itself, walker waits ---------- */
+  const introT = clamp((now - t0) / C.introDrawMs);
+  const kick = clamp(p / 0.02);                     // scrolling skips the timed intro
+  const iD = Math.max(ease(introT), kick);
+  draw(D.postL, win(iD, [0, .45])); draw(D.postR, win(iD, [0, .45]));
+  draw(D.guyL, win(iD, [.1, .55])); draw(D.guyR, win(iD, [.1, .55]));
+  draw(D.platL1, win(iD, [.2, .5])); draw(D.platR1, win(iD, [.2, .5]));
+  draw(D.wire1, win(iD, [.3, .95]));
+  draw(D.groundLine, win(iD, [0, .7])); draw(D.groundTufts, win(iD, [.5, .9]));
+
+  setStyle(titleBlock, 'opacity', String(r2(win(introT, [0, .35]) * (1 - win(tI, [.2, .85])))));
+  setStyle(titleBlock, 'visibility', tI > 0.9 ? 'hidden' : 'visible');
+  setStyle(hint, 'opacity', String(r2(.55 * win(introT, [.75, 1]) * (1 - clamp(pRaw / 0.008)))));
+
+  /* ---------- POEM TEXT ---------- */
+  [t1, t2, t3, t4].forEach((t, k) => {
+    const st = stanzas[k];
+    let o = t < 0 ? 0 : 1;
+    o *= k < 3 ? 1 - win(t, C.stanzaFadeOut) : 1 - win(tE, TM.end.textOut);
+    setStyle(st.el, 'opacity', String(r2(o)));
+    setStyle(st.el, 'visibility', o > 0 ? 'visible' : 'hidden');
+    st.lines.forEach((ln, i) => {
+      const a = C.lineStart + i * C.lineGap;
+      const f = ease(win(t, [a, a + C.lineDur]));
+      setStyle(ln, 'opacity', String(r2(f)));
+      setStyle(ln, 'transform', RM ? 'none' : `translateY(${r2((1 - f) * 10)}px)`);
+    });
+    // margin note (the student's story): after the stanza's last line
+    const N = TM.notes;
+    st.noteLines.forEach((ln, i) => {
+      const a = N.start + i * N.gap;
+      const f = ease(win(t, [a, a + N.dur]));
+      if (i === 0) setStyle(st.note, 'opacity', String(r2(o * .78 * f)));
+      setStyle(ln, 'opacity', String(r2(i === 0 ? 1 : f)));
+      setStyle(ln, 'transform', RM ? 'none' : `translateY(${r2((1 - f) * 6)}px)`);
+    });
+    setStyle(st.note, 'visibility', o > 0 ? 'visible' : 'hidden');
+  });
+
+  // the favorite line: an underline inks in once it has landed (idea 5)
+  const kU = ease(win(t2, TM.s2.underline));
+  if (RM) {
+    setStyle(favOuter, 'transform', 'none'); setStyle(favInner, 'transform', 'none');
+    setStyle(favOuter, 'opacity', String(r2(kU)));
+  } else {
+    setStyle(favOuter, 'opacity', '1');
+    setStyle(favOuter, 'transform', `translateX(${r2((kU - 1) * 101)}%)`);
+    setStyle(favInner, 'transform', `translateX(${r2((1 - kU) * 101)}%)`);
+  }
+
+  /* ---------- CAMERA (widens in Stanza 3) ---------- */
+  const kC = RM ? 1 : ease(win(t3, TM.s3.camera));
+  const cam = narrow ? C.cameraNarrow : C.camera;
+  const n = cam.near, w = cam.wide;
+  const s = lerp(n.s, w.s, kC), cx = lerp(n.cx, w.cx, kC), cy = lerp(n.cy, w.cy, kC);
+  const camT = `translate(500,350) scale(${r2(s * 1000) / 1000}) translate(${-r2(cx)},${-r2(cy)})`;
+  setAttr(camera, 'transform', camT);
+  setAttr(cameraFront, 'transform', camT);
+
+  /* ---------- STANZA 1: the drop grows ---------- */
+  const kG = ease(win(t1, TM.s1.ground));
+  const G = C.ground;
+  if (RM) {   // cross-fade near ground → far ground
+    const near = kG < .5;
+    setAttr(ground, 'transform', `translate(0,${near ? G.y0 : G.y1})`);
+    setStyle(ground, 'opacity', String(r2(near ? 1 - 2 * kG : (2 * kG - 1) * G.fadeTo)));
+  } else {
+    const sc = 1 - G.shrink * kG;
+    setAttr(ground, 'transform', `translate(500,${r2(lerp(G.y0, G.y1, kG))}) scale(${r2(sc * 1000) / 1000}) translate(-500,0)`);
+    setStyle(ground, 'opacity', String(r2(lerp(1, G.fadeTo, kG))));
+  }
+
+  // walker 1: crosses the whole piece; tremble rises in S1, eases in S2
+  const u1 = clamp((p - C.walker1Range[0]) / (C.walker1Range[1] - C.walker1Range[0]));
+  let x1 = lerp(C.walker1X[0], C.walker1X[1], u1);
+  if (RM) {   // quantize to one spot per section
+    const segs = ['intro', 's1', 's2', 's3', 's4', 'meet', 'end'];
+    const idx = segs.findIndex(k => p <= C.seg[k][1] + 1e-6);
+    const pe = idx <= 0 ? 0 : C.seg[segs[idx]][0] + .8 * (C.seg[segs[idx]][1] - C.seg[segs[idx]][0]);
+    x1 = lerp(C.walker1X[0], C.walker1X[1], clamp((pe - C.walker1Range[0]) / (C.walker1Range[1] - C.walker1Range[0])));
+  }
+  const A1 = ease(win(t1, TM.s1.tremble)) * (1 - ease(win(t2, TM.s2.calm)));
+  setStyle(W1.g, 'opacity', String(r2(Math.max(win(introT, [.6, 1]), kick))));
+  /* ---------- AFTER STANZA 4: walker 1 turns around on the far platform and waits ---------- */
+  // flip runs 1 -> -1 through 0, so the figure turns edge-on like a paper cut-out
+  const kTurn = RM ? (tM >= .1 ? 1 : 0) : ease(win(tM, TM.meet.turn));
+  // then leans back toward the wire, watching; when walker 2 arrives, dips the pole toward them
+  // (angles are in the turned figure's own space, so positive reads as "back toward the wire")
+  const kWatch = RM ? (tM >= .3 ? 1 : 0) : ease(win(tM, TM.meet.watch));
+  const kReach = RM ? (tM >= .9 ? 1 : 0) : ease(win(tM, TM.meet.reach));
+  const turn1 = { dy: 0, rot: 7 * kWatch - 3 * kReach, poleFix: 13 * kReach, legPhase: null,
+                  flip: RM ? (kTurn ? -1 : 1) : r2(Math.cos(Math.PI * kTurn)) };
+  poseWalker(W1, x1, C.wire1Y, A1, T, 1, C.stride1, C.strideAmp1, -50, turn1);
+
+  /* ---------- STANZA 2: the net inks in beneath the wire ---------- */
+  drawNet(net1, win(t2, TM.s2.net));
+
+  /* ---------- STANZA 3: the turn — a second wire, a second walker ---------- */
+  draw(D.wire2, win(t3, TM.s3.wire2));
+  draw(D.platL2, win(t3, [TM.s3.wire2[0], TM.s3.wire2[0] + .1]));
+  draw(D.platR2, win(t3, [TM.s3.wire2[0] + .1, TM.s3.wire2[0] + .2]));
+  const appear2 = win(t3, TM.s3.walker2);
+  const calm2 = ease(win(t4, TM.s4.calm2));
+  const S4 = TM.s4, FX = C.fallX;
+  // walker 2's path: walk to the slip point, stay there through the fall, then walk on
+  let x2 = t4 <= 0 ? lerp(C.walker2X.s3[0], C.walker2X.s3[1], clamp(t3))
+         : t4 < S4.slip[0] ? lerp(C.walker2X.s4[0], FX, t4 / S4.slip[0])
+         : t4 < S4.climb[1] ? FX
+         : lerp(FX, C.walker2X.s4[1], (clamp(t4) - S4.climb[1]) / (1 - S4.climb[1]));
+
+  /* ---------- STANZA 4: "for when falling is not the end" — slip, caught, climb back ---------- */
+  const kSlip = win(t4, S4.slip), kDrop = win(t4, S4.drop), kBnc = win(t4, S4.bounce), kClimb = win(t4, S4.climb);
+  const wY = wireY(FX, C.wire2Y), nTop = net2.top(FX);
+  const lieDy = nTop - 1 + 35 * wScale - wY;            // lying across the net
+  const standDy = nTop + 9 - wY;                         // feet in the net, ready to climb
+  let fall = null, dip = 0, slipA = 0;
+  if (t4 > S4.slip[0] && t4 < S4.climb[1]) {
+    let dy = 0, rot = 0, legPhase = null;
+    if (kDrop <= 0) {                                    // the misstep
+      rot = -14 * ease(kSlip); slipA = 1.4 * Math.sin(Math.PI * kSlip);
+    } else if (kBnc <= 0) {                              // falling (accelerating)
+      dy = lieDy * kDrop * kDrop; rot = lerp(-14, -82, ease(kDrop));
+    } else if (kClimb <= 0) {                            // caught: net dips, bounces once
+      dip = 9 * Math.sin(Math.PI * clamp(kBnc / .45));
+      dy = lieDy + dip - 18 * Math.sin(Math.PI * clamp((kBnc - .4) / .6));
+      rot = -82;
+    } else {                                             // stand up in the net, climb the ladder
+      const up = ease(win(kClimb, [0, .3])), climb = ease(win(kClimb, [.3, 1]));
+      rot = lerp(-82, 0, up);
+      dy = climb > 0 ? lerp(standDy, 0, climb) : lerp(lieDy, standDy, up);
+      if (climb > 0) legPhase = (standDy - dy) * .32;
+    }
+    fall = { dy, rot, poleFix: -rot * .9, legPhase };
+  }
+  if (RM) {
+    x2 = t4 <= 0 ? (t3 < .5 ? C.walker2X.s3[0] : C.walker2X.s3[1])
+       : t4 < .40 ? FX : t4 < .62 ? FX : C.walker2X.s4[1];
+    fall = (t4 >= .40 && t4 < .62) ? { dy: lieDy, rot: -82, poleFix: 74, legPhase: null } : null;
+    dip = 0;
+  }
+  // after Stanza 4: walker 2 walks the rest of the wire to the platform below walker 1
+  if (tM > 0) {
+    const kW = win(tM, TM.meet.walk);
+    x2 = RM ? (tM >= .45 ? C.walker2X.meet : C.walker2X.s4[1])
+            : lerp(C.walker2X.s4[1], C.walker2X.meet, 1 - (1 - kW) * (1 - kW));   // eases into arrival
+  }
+  setAttr(net2G, 'transform', `translate(0,${r2(dip)})`);
+  draw(ladder, win(t4, S4.ladder));
+  setStyle(ladder.parentNode, 'opacity', String(r2(1 - win(t4, S4.ladderOut))));
+  const A2 = Math.max(appear2 * (1 - calm2), slipA);
+  setStyle(W2.g, 'opacity', String(r2(appear2)));
+  setStyle(W2.g, 'visibility', appear2 > 0 ? 'visible' : 'hidden');
+  poseWalker(W2, x2, C.wire2Y, A2, T, 7, C.stride2, C.strideAmp2, -48, fall);
+
+  // the clock: appears on the last two lines, ticks
+  const kClk = win(t3, TM.s3.clock), kOut = win(t4, TM.s4.clockOut);
+  const cxk = (W2.shownX !== null && RM ? W2.shownX : x2) + C.clockOffset[0];
+  setAttr(clock, 'transform', `translate(${r2(cxk + C.clockOffset[0] * (wScale - 1))},${r2(C.wire2Y + C.clockOffset[1] * wScale)}) scale(${wScale})`);
+  setStyle(clock, 'opacity', String(r2(1 - kOut)));
+  setStyle(clock, 'visibility', kClk > 0 && kOut < 1 ? 'visible' : 'hidden');
+  draw(D.clockFace, kClk);
+  clockStatic.forEach(el => setStyle(el, 'opacity', String(r2(win(kClk, [.6, 1])))));
+  const tick = RM ? 0 : (Math.floor(T) + clamp((T % 1) * 7)) * 30;   // one quick tick per second
+  setAttr(clockHand, 'transform', `rotate(${r2(tick % 360)})`);
+
+  /* ---------- STANZA 4: the net reaches everyone; a sprout ---------- */
+  const kN2 = win(t4, TM.s4.net2);
+  drawNet(net2, kN2);
+  setStyle(knot, 'opacity', String(r2(win(kN2, [.55, .75]))));
+  const kS = win(t4, TM.s4.sprout);
+  draw(D.sproutStem, win(kS, [0, .55]));
+  draw(D.leafL, win(kS, [.4, .85])); draw(D.leafR, win(kS, [.5, 1])); draw(D.leafVein, win(kS, [.75, 1]));
+  setAttr(sproutGrow, 'transform', RM ? 'scale(1)' : `scale(${r2(.55 + .45 * ease(kS))})`);
+
+  /* ---------- ENDING: hold, then the end card ---------- */
+  const kE = ease(win(tE, TM.end.card));
+  setStyle(endcard, 'opacity', String(r2(kE)));
+  setStyle(endcard, 'pointerEvents', kE > .5 ? 'auto' : 'none');
+
+  /* ---------- is anything moving on its own (time-based)? ---------- */
+  const moving = !RM && (introT < 1 || A1 > .002 || A2 > .002 || (kClk > 0 && kOut < 1));
+
+  /* ---------- progress indicator ---------- */
+  setStyle(progFill, 'transform', `scaleX(${r2(pRaw * 1000) / 1000})`);
+  setStyle(progWalker, 'transform', `translateX(${r2(pRaw * (window.innerWidth - 14) + 1)}px)`);
+  return moving;
+}
+
+function frame(now) {
+  const dt = Math.min(64, now - lastNow); lastNow = now;
+  const pRaw = rawProgress();
+  if (RM) pS = pRaw;
+  else {
+    pS += (pRaw - pS) * (1 - Math.pow(1 - CONFIG.smoothing, dt / 16.67));
+    if (Math.abs(pRaw - pS) < 1e-5) pS = pRaw;
+  }
+  // skip all work when the page is still: no scroll change and nothing animating
+  if (pS !== lastP || pRaw !== lastRaw || moving || dirty) {
+    moving = render(pS, pRaw, (now - t0) / 1000, now);
+    lastP = pS; lastRaw = pRaw; dirty = false;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* =========================================================
+   PRESENTATION MODE — Space / ↓ / → next, ↑ / ← previous
+   ========================================================= */
+const stopP = () => CONFIG.stops.map(([k, t]) => { const [a, b] = CONFIG.seg[k]; return lerp(a, b, t); });
+let tween = null;
+function scrollToP(p) {
+  const target = p * maxScroll, from = window.scrollY;
+  if (RM) { window.scrollTo(0, target); return; }
+  const start = performance.now(), dist = target - from;
+  const dur = CONFIG.presentMs;
+  tween = { target: p };
+  const step = now => {
+    if (!tween) return;
+    const k = clamp((now - start) / dur);
+    window.scrollTo(0, from + dist * ease(k));
+    if (k < 1) requestAnimationFrame(step); else tween = null;
+  };
+  requestAnimationFrame(step);
+}
+['wheel', 'touchstart', 'mousedown'].forEach(ev => window.addEventListener(ev, () => { tween = null; }, { passive: true }));
+window.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const fwd = (e.key === ' ' && !e.shiftKey) || e.key === 'ArrowDown' || e.key === 'ArrowRight';
+  const back = (e.key === ' ' && e.shiftKey) || e.key === 'ArrowUp' || e.key === 'ArrowLeft';
+  if (!fwd && !back) return;
+  e.preventDefault();
+  const cur = tween ? tween.target : rawProgress();
+  const stops = stopP();
+  let next;
+  if (fwd) next = stops.find(s => s > cur + 0.004);
+  else next = [...stops].reverse().find(s => s < cur - 0.004);
+  if (next !== undefined) scrollToP(next);
+});
+})();
+</script>
+</body>
+</html>
