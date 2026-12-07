@@ -120,6 +120,46 @@ html:not(.js) .drawing{display:none}
 html.rm .fader{transition:opacity .35s ease}
 
 /* =========================================================
+   THE STUDENT'S WORLD: scenes + phone notifications
+   ========================================================= */
+.slot{position:absolute;inset:0;pointer-events:none;z-index:2}
+html:not(.js) .slot{display:none}
+/* wide screens: scene sits left of the poem, mirroring the margin notes */
+.vignettes{position:absolute;width:min(260px, calc(50% - 290px));right:calc(50% + 250px);top:23vh;transform:translateY(-50%);display:grid}
+.vig{grid-area:1/1;margin:0;opacity:0;display:flex;flex-direction:column;align-items:center}
+.vig svg{display:block;width:100%;height:auto;overflow:visible}
+.vig path{stroke-width:1.5px}
+.vig .faint{stroke-opacity:.35}
+.vig .acc{stroke:var(--accent)}
+.vig figcaption{margin-top:.55em;font-style:italic;font-size:16px;line-height:1.4;text-align:center;max-width:17em;opacity:0}
+/* notifications: bottom-right, piling up */
+.pings{position:absolute;right:20px;bottom:18px;width:min(290px, calc(50% - 290px))}
+.ping-group{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column-reverse;gap:8px}
+.ping{
+  opacity:0;visibility:hidden;background:#faf8f3;border:1px solid rgba(26,26,26,.5);border-radius:12px;
+  padding:8px 12px 9px;box-shadow:2px 3px 0 rgba(26,26,26,.07);will-change:opacity,transform;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+.ping-app{display:block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin-bottom:2px}
+.ping-msg{display:block;font-size:15px;line-height:1.35}
+
+/* narrow screens (phones, tablets): poem on top, the student's world in the
+   middle, the tightrope at the bottom. Sizes are set in JS (layoutStage). */
+html.js.stacked .textband{flex:0 0 var(--band-h);padding:34px 18px 14px}
+html.js.stacked .slot{position:relative;inset:auto;flex:1 1 auto;min-height:0}
+html.js.stacked .drawing{flex:0 0 var(--scene-h)}
+html.stacked .vignettes{inset:6px 18px 10px;width:auto;right:18px;top:6px;transform:none;grid-template-rows:minmax(0,1fr)}
+html.stacked .vig{height:100%;min-height:0;justify-content:center}
+html.stacked .vig svg{flex:0 0 auto;width:100%;height:auto;aspect-ratio:260/170;max-height:calc(100% - 3.4em)}
+html.ping-above .vignettes{top:90px}
+html.stacked .pings{left:12px;right:12px;top:4px;bottom:auto;width:auto}
+html.stacked .ping-group{top:0;bottom:auto;display:block}
+html.stacked .ping{position:absolute;left:0;right:0;top:0}
+html.stacked .ping-msg{font-size:17px}
+html.no-vig .vignettes{display:none}
+html.no-ping .pings{display:none}
+
+/* =========================================================
    END CARD
    ========================================================= */
 .endcard{
@@ -220,6 +260,51 @@ html:not(.js) .progress{display:none}
         <span class="line">we all can find the room to grow.</span>
       </p>
       <aside class="note" aria-label="Margin note"><span class="note-line">Retake window: open all week, any time.</span><span class="note-line">Went over what I missed, then tried again.</span></aside>
+      </div>
+    </div>
+
+    <!-- ===================== THE STUDENT'S WORLD =====================
+         Scenes from the student's real life (left of the poem on wide screens,
+         between poem and drawing on narrow ones) and phone notifications.
+         All wording is placeholder: edit freely. data-at = when a notification
+         arrives, as a fraction of its stanza's scroll (0 to 1). -->
+    <div class="slot" id="slot">
+      <div class="vignettes">
+      <figure class="vig" data-stanza="1">
+        <svg viewBox="0 0 260 170" class="ink-s" aria-hidden="true"><path d="M10,150 L250,150"/><path d="M40,100 L206,100 M52,100 L52,150 M194,100 L194,150 M158,100 L158,118 L194,118"/><path d="M170,100 L186,100 M178,100 L170,76 L186,60"/><path d="M180,56 L198,62 L188,72 Z"/><path d="M24,118 L56,118 M26,118 L22,84 M28,118 L28,150 M54,118 L54,150"/><path d="M14,20 L58,20 L58,60 L14,60 Z M36,20 L36,60 M14,40 L58,40"/><path d="M226,28 A12,12 0 1,1 225.99,28"/><path d="M44,25 A6,6 0 1,0 51,35 A4.5,4.5 0 1,1 44,25"/><path d="M226,40 L231,35 M226,40 L236,41"/><path class="faint" d="M188,72 L172,98 M192,70 L190,98"/><path d="M118,100 L118,94 L152,94 L152,100 M120,94 L120,89 L150,89 L150,94 M122,89 L122,85 L148,85 L148,89"/><path d="M98,100 L98,90 L108,90 L108,100 M108,92 C114,92 114,98 108,98"/><path d="M44,116 L74,88"/><path d="M76,74 A8,8 0 1,0 92,74 A8,8 0 1,0 76,74"/><path d="M73,90 L90,99 L88,82"/><path d="M72,92 L100,99"/><path d="M44,116 L68,118 L66,150"/></svg>
+        <figcaption>2:14 a.m., the night before Exam 1.</figcaption>
+      </figure>
+      <figure class="vig" data-stanza="2">
+        <svg viewBox="0 0 260 170" class="ink-s" aria-hidden="true"><path d="M10,150 L250,150"/><path d="M40,100 L206,100 M52,100 L52,150 M194,100 L194,150 M158,100 L158,118 L194,118"/><path d="M170,100 L186,100 M178,100 L170,76 L186,60"/><path d="M180,56 L198,62 L188,72 Z"/><path d="M24,118 L56,118 M26,118 L22,84 M28,118 L28,150 M54,118 L54,150"/><path d="M14,20 L58,20 L58,60 L14,60 Z M36,20 L36,60 M14,40 L58,40"/><path d="M226,28 A12,12 0 1,1 225.99,28"/><path d="M42,30 A5,5 0 1,0 52,30 A5,5 0 1,0 42,30"/><path d="M226,40 L232,44 M226,40 L226,30"/><path d="M98,100 L98,90 L108,90 L108,100 M108,92 C114,92 114,98 108,98"/><path class="faint" d="M101,86 C98,82 104,80 101,76 M106,86 C103,82 109,80 106,76"/><path d="M116,100 L134,95 L152,100 M134,95 L134,100 M120,98 L130,95.8 M138,95.8 L148,98"/><path d="M44,116 L50,82"/><path d="M45,71 A8,8 0 1,0 61,71 A8,8 0 1,0 45,71"/><path d="M50,88 L82,99 L124,97 M124,97 L130,89"/><path d="M50,90 L70,99"/><path d="M44,116 L68,118 L66,150"/></svg>
+        <figcaption>Same desk, the next afternoon: studying without the panic.</figcaption>
+      </figure>
+      <figure class="vig" data-stanza="3">
+        <svg viewBox="0 0 260 170" class="ink-s" aria-hidden="true"><path d="M10,150 L250,150 M10,4 L250,4"/><path d="M10,26 L250,26 L250,78 L10,78 Z M80,26 L80,78 M150,26 L150,78 M220,26 L220,78"/><path class="faint" d="M22,46 L54,46 M96,56 L134,56 M164,40 L204,40 M228,60 L246,60"/><path d="M14,10 L246,10"/><path d="M206,10 L206,150"/><path d="M60,10 L60,16 M56,20 A4,4 0 1,0 64,20 A4,4 0 1,0 56,20 M120,10 L120,16 M116,20 A4,4 0 1,0 124,20 A4,4 0 1,0 116,20 M180,10 L180,16 M176,20 A4,4 0 1,0 184,20 A4,4 0 1,0 176,20"/><path d="M40,116 L132,116 M44,116 L40,84 M52,116 L52,150 M124,116 L124,150"/><path d="M70,114 L80,86"/><path d="M66,70 A8,8 0 1,0 82,70 A8,8 0 1,0 66,70"/><path d="M72,96 L90,96 L94,122 L74,124 Z M74,96 L80,88"/><path d="M80,92 L96,104 L103,100"/><path d="M101,95 L109,93 L111,103 L103,105 Z"/><path class="faint" d="M113,93 L117,89 M114,99 L119,99"/><path d="M74,116 L102,118 L100,150 M72,118 L96,122 L92,150"/><path d="M140,130 L166,130 L164,150 L142,150 Z M144,130 C146,120 160,120 162,130"/></svg>
+        <figcaption>11:40 p.m., the bus home from a closing shift.</figcaption>
+      </figure>
+      <figure class="vig" data-stanza="4">
+        <svg viewBox="0 0 260 170" class="ink-s" aria-hidden="true"><path d="M26,16 L114,16 L114,156 L26,156 Z"/><path d="M36,28 L80,28"/><path d="M36,46 L92,46 M36,72 L88,72 M36,98 L92,98 M36,124 L86,124"/><path class="acc" d="M98,41 L106,49 M106,41 L98,49 M98,93 L106,101 M106,93 L98,101"/><path d="M98,74 L101,78 L107,69 M98,126 L101,130 L107,121"/><path d="M38,56 C44,53 48,59 54,56 S64,53 70,56 S80,59 86,56 M38,108 C44,105 48,111 54,108 S64,105 70,108"/><path d="M140,22 L230,18 L236,152 L146,156 Z"/><path d="M150,34 L192,32"/><path d="M152,52 L206,50 M153,78 L203,76 M154,104 L208,102 M155,130 L201,128"/><path d="M214,48 L217,52 L223,43 M215,74 L218,78 L224,69 M216,100 L219,104 L225,95 M217,126 L220,130 L226,121"/><path d="M196,166 L242,126 M200,170 L246,130 M242,126 L252,121 L246,130"/></svg>
+        <figcaption>Going over every question missed, then the retake.</figcaption>
+      </figure>
+      </div>
+      <div class="pings">
+      <div class="ping-group" data-stanza="1">
+        <div class="ping" role="note" data-at="0.10"><span class="ping-app">Messages &middot; Mom</span><span class="ping-msg">good luck tomorrow!! don&rsquo;t stress</span></div>
+        <div class="ping" role="note" data-at="0.26"><span class="ping-app">Study group</span><span class="ping-msg">did anyone actually finish the review sheet??</span></div>
+        <div class="ping" role="note" data-at="0.55"><span class="ping-app">Course portal</span><span class="ping-msg">Exam 1 has been graded: 58%</span></div>
+      </div>
+      <div class="ping-group" data-stanza="2">
+        <div class="ping" role="note" data-at="0.28"><span class="ping-app">Email &middot; Professor</span><span class="ping-msg">Bring your exam to office hours &mdash; we&rsquo;ll go through the ones you missed.</span></div>
+        <div class="ping" role="note" data-at="0.56"><span class="ping-app">Study group</span><span class="ping-msg">anyone want to go over the exam together thurs?</span></div>
+      </div>
+      <div class="ping-group" data-stanza="3">
+        <div class="ping" role="note" data-at="0.14"><span class="ping-app">Messages &middot; Manager</span><span class="ping-msg">can you cover Tue 1&ndash;6? we&rsquo;re short</span></div>
+        <div class="ping" role="note" data-at="0.30"><span class="ping-app">Messages &middot; Mom</span><span class="ping-msg">can you pick up your brother after school tmrw?</span></div>
+      </div>
+      <div class="ping-group" data-stanza="4">
+        <div class="ping" role="note" data-at="0.40"><span class="ping-app">Calendar</span><span class="ping-msg">Exam 1 retake booked &middot; Thu 8:00 PM</span></div>
+        <div class="ping" role="note" data-at="0.62"><span class="ping-app">Course portal</span><span class="ping-msg">Retake graded. &ldquo;Your corrections show you really get this now.&rdquo;</span></div>
+      </div>
       </div>
     </div>
 
@@ -378,7 +463,8 @@ const CONFIG = {
 
   camera: { near: { s: 1.10, cx: 500, cy: 335 }, wide: { s: 0.94, cx: 500, cy: 400 } },
   cameraNarrow: { near: { s: 0.98, cx: 500, cy: 335 }, wide: { s: 0.94, cx: 500, cy: 400 } },  // phones
-  narrowWidth: 640,              // below this viewport width: phone camera + larger walkers
+  narrowWidth: 1000,             // below this viewport width: phone camera + larger walkers
+  stackedBelow: 1000,            // below this width: poem, then the student's world, then the drawing
   walkerScaleNarrow: 1.35,
   ground: { y0: 560, y1: 700, shrink: 0.28, fadeTo: 0.42 },
 
@@ -401,6 +487,8 @@ const CONFIG = {
     meet: { turn: [0.02, 0.16], watch: [0.16, 0.30], walk: [0.08, 0.80], reach: [0.80, 0.92] },
     end:{ textOut: [0.20, 0.45], card: [0.35, 0.85] },
     notes: { start: 0.64, gap: 0.10, dur: 0.10 },   // margin notes, within each stanza
+    vignette: { draw: [0.03, 0.40], caption: [0.30, 0.40] },   // the student's world, within each stanza
+    pings: { dur: 0.05, outInMeet: [0.10, 0.30] },             // notifications (arrival times are in the HTML)
   },
 
   // presentation mode: [segment, local progress] for each stop
@@ -620,6 +708,17 @@ const ladder = (() => {
   return el;
 })();
 
+/* ---------- THE STUDENT'S WORLD: scenes + notifications ---------- */
+const vigs = $$('.vig').map(f => ({ el: f, k: +f.dataset.stanza, paths: Array.from(f.querySelectorAll('path')), cap: f.querySelector('figcaption') }));
+vigs.forEach(v => v.paths.forEach(pth => { roughen(pth, .45, 5); prepDraw(pth); }));
+const pings = [];
+$$('.ping-group').forEach(g => {
+  const k = +g.dataset.stanza, cards = Array.from(g.querySelectorAll('.ping'));
+  cards.forEach((el, i) => pings.push({ el, k, at: +el.dataset.at, nextAt: cards[i + 1] ? +cards[i + 1].dataset.at : null }));
+});
+vigs.forEach(v => allTouched.add(v.el) && allTouched.add(v.cap));
+pings.forEach(pg => allTouched.add(pg.el));
+
 // sprout sits on a knot of net 2
 const sprout = $('#sprout'), sproutGrow = $('#sproutGrow');
 const sproutY = net2.top(CONFIG.sproutX);
@@ -696,7 +795,28 @@ function poseWalker(W, x, baseY, A, T, seed, stride, amp, poleY, fall) {
    ========================================================= */
 let maxScroll = 1;
 let narrow = false, wScale = 1;
+const stageEl = $('#stage');
+let stacked = false;
+// narrow screens: size the poem band to its tallest stanza, the drawing to the
+// scene, and give the space in between to the student's world
+function layoutStage() {
+  const vw = window.innerWidth, vh = stageEl.clientHeight;
+  stacked = vw < CONFIG.stackedBelow;
+  root.classList.toggle('stacked', stacked);
+  if (!stacked) { root.classList.remove('no-vig', 'no-ping', 'ping-above'); return; }
+  let maxH = 0;
+  $$('.stanza-wrap, .title-block').forEach(el => { maxH = Math.max(maxH, el.offsetHeight); });
+  const bandH = Math.ceil(maxH + 34 + 14);
+  const sceneH = Math.max(120, Math.min(Math.ceil(vw * .7) + 6, vh - bandH, Math.round(vh * .46)));  // tablets: leave room for the scene
+  const slotH = vh - bandH - sceneH;
+  stageEl.style.setProperty('--band-h', bandH + 'px');
+  stageEl.style.setProperty('--scene-h', sceneH + 'px');
+  root.classList.toggle('no-vig', slotH < 150);     // too little room: skip the scenes
+  root.classList.toggle('no-ping', slotH < 62);     // even less: skip notifications
+  root.classList.toggle('ping-above', slotH - 90 >= 130);   // room for banners above the scene
+}
 function measure() {
+  layoutStage();
   maxScroll = Math.max(1, track.offsetHeight - window.innerHeight);
   narrow = window.innerWidth < CONFIG.narrowWidth;
   wScale = narrow ? CONFIG.walkerScaleNarrow : 1;
@@ -731,10 +851,12 @@ function render(p, pRaw, T, now) {
   setStyle(hint, 'opacity', String(r2(.55 * win(introT, [.75, 1]) * (1 - clamp(pRaw / 0.008)))));
 
   /* ---------- POEM TEXT ---------- */
+  const stO = [];
   [t1, t2, t3, t4].forEach((t, k) => {
     const st = stanzas[k];
     let o = t < 0 ? 0 : 1;
     o *= k < 3 ? 1 - win(t, C.stanzaFadeOut) : 1 - win(tE, TM.end.textOut);
+    stO[k] = o;
     setStyle(st.el, 'opacity', String(r2(o)));
     setStyle(st.el, 'visibility', o > 0 ? 'visible' : 'hidden');
     st.lines.forEach((ln, i) => {
@@ -897,6 +1019,30 @@ function render(p, pRaw, T, now) {
 
   /* ---------- is anything moving on its own (time-based)? ---------- */
   const moving = !RM && (introT < 1 || A1 > .002 || A2 > .002 || (kClk > 0 && kOut < 1));
+
+  /* ---------- THE STUDENT'S WORLD: scenes ink in, notifications arrive ---------- */
+  const tS = [t1, t2, t3, t4], V = TM.vignette, Vlen = V.draw[1] - V.draw[0];
+  vigs.forEach(v => {
+    const t = tS[v.k - 1], o = stO[v.k - 1];
+    setStyle(v.el, 'opacity', String(r2(o)));
+    setStyle(v.el, 'visibility', o > 0 ? 'visible' : 'hidden');
+    if (o <= 0 && t > 1) return;                       // finished and faded: leave as is
+    const n = v.paths.length;
+    v.paths.forEach((pth, i) => draw(pth, (t - (V.draw[0] + Vlen * .7 * i / n)) / (Vlen * .3)));
+    setStyle(v.cap, 'opacity', String(r2(ease(win(t, V.caption)))));
+  });
+  pings.forEach(pg => {
+    const t = tS[pg.k - 1];
+    let o = stO[pg.k - 1];
+    if (pg.k === 4) o *= 1 - win(tM, TM.pings.outInMeet);   // clear the final image
+    const f = ease(win(t, [pg.at, pg.at + TM.pings.dur]));
+    let vis = f;
+    if (stacked && pg.nextAt != null) vis *= 1 - ease(win(t, [pg.nextAt, pg.nextAt + TM.pings.dur]));  // phones: one at a time
+    const op = r2(o * vis);
+    setStyle(pg.el, 'opacity', String(op));
+    setStyle(pg.el, 'visibility', op > 0 ? 'visible' : 'hidden');
+    setStyle(pg.el, 'transform', RM ? 'none' : stacked ? `translateY(${r2((1 - f) * -14)}px)` : `translateX(${r2((1 - f) * 28)}px)`);
+  });
 
   /* ---------- progress indicator ---------- */
   setStyle(progFill, 'transform', `scaleX(${r2(pRaw * 1000) / 1000})`);
